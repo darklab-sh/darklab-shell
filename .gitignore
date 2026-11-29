@@ -78,3 +78,6 @@ Thumbs.db
 
 # Downloaded CI job artifacts
 artifacts/
+
+# Docker Compose Override
+compose.operator.yaml
