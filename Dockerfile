@@ -40,7 +40,7 @@ ARG NAABU_VERSION=v2.7.0
 # renovate: datasource=go depName=github.com/projectdiscovery/katana versioning=go
 ARG KATANA_VERSION=v1.8.0
 # renovate: datasource=github-tags depName=projectdiscovery/tlsx
-ARG TLSX_VERSION=v1.5.0
+ARG TLSX_VERSION=v1.5.1
 # renovate: datasource=go depName=github.com/projectdiscovery/cdncheck versioning=go
 ARG CDNCHECK_VERSION=v1.4.0
 # renovate: datasource=go depName=github.com/owasp-amass/amass/v5 versioning=go
