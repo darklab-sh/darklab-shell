@@ -62,7 +62,7 @@
     "brace-expansion": "5.1.2",
     "braces": "$braces",
     "eslint": {
-      "minimatch": "11.0.9"
+      "minimatch": "11.0.12"
     },
     "js-yaml@^4.0.0": "4.3.2",
     "markdownlint-cli2": {

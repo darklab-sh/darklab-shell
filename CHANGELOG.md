@@ -16,6 +16,8 @@ Entries favor clear outcomes first, then implementation and test details when th
 
 ### Changed
 
+- **npm security updates cover the JavaScript dependency tree.** Updated `cross-spawn` from `7.0.6` to `7.1.2`, `dompurify` from `3.4.17` to `3.5.1`, and the ESLint-scoped `minimatch` override from `11.0.9` to `11.0.12` to resolve the reported command-injection, template-sanitization, and matcher-cache advisories. The audit threshold and local `braces` security patch are unchanged.
+
 - **Dependency versions are updated.** Updated `cryptography` from `==50.0.2` to `==51.0.1`.
 
 - **Dependency versions are updated.** Updated `brace-expansion` from `5.1.0` to `5.1.2`; `hypothesis` from `==6.170.23` to `==6.170.26`; `projectdiscovery/tlsx` from `v1.5.0` to `v1.5.1`.
