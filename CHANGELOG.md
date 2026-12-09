@@ -16,6 +16,8 @@ Entries favor clear outcomes first, then implementation and test details when th
 
 ### Changed
 
+- **Dependency versions are updated.** Updated `cryptography` from `==50.0.2` to `==51.0.1`.
+
 - **Dependency versions are updated.** Updated `brace-expansion` from `5.1.0` to `5.1.2`; `hypothesis` from `==6.170.23` to `==6.170.26`; `projectdiscovery/tlsx` from `v1.5.0` to `v1.5.1`.
 
 - **Dependency versions are updated.** Updated `@vitest/coverage-v8` from `^5.1.1` to `^5.1.2`; `eslint` from `^10.15.0` to `^10.16.0`; `hypothesis` from `==6.170.17` to `==6.170.23`; `jsonschema-rs` from `==0.63.1` to `==0.63.2`; `pyrate-limiter` from `==4.5.1` to `==4.6.0`; `schemathesis` from `4.34.2` to `4.34.4`; `schemathesis` from `==4.34.2` to `==4.34.4`; `vitest` from `^5.1.1` to `^5.1.2`.
