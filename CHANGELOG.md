@@ -16,6 +16,12 @@ Entries favor clear outcomes first, then implementation and test details when th
 
 ### Changed
 
+- **Bundled OpenSSL includes the latest 4.1 security fixes.** Updated OpenSSL from `4.1.0` to `4.1.1` with its verified release-archive checksum, fixing CVE-2026-120665 and the other advisories covered by the patch release. The container vulnerability threshold and sslscan's separate Debian OpenSSL libraries are unchanged.
+
+- **npm security updates cover the JavaScript dependency tree.** Updated `cross-spawn` from `7.0.6` to `7.1.2`, `dompurify` from `3.4.17` to `3.5.1`, and the ESLint-scoped `minimatch` override from `11.0.9` to `11.0.12` to resolve the reported command-injection, template-sanitization, and matcher-cache advisories. The audit threshold and local `braces` security patch are unchanged.
+
+- **Dependency versions are updated.** Updated `cryptography` from `==50.0.2` to `==51.0.1`.
+
 - **Dependency versions are updated.** Updated `brace-expansion` from `5.1.0` to `5.1.2`; `hypothesis` from `==6.170.23` to `==6.170.26`; `projectdiscovery/tlsx` from `v1.5.0` to `v1.5.1`.
 
 - **Dependency versions are updated.** Updated `@vitest/coverage-v8` from `^5.1.1` to `^5.1.2`; `eslint` from `^10.15.0` to `^10.16.0`; `hypothesis` from `==6.170.17` to `==6.170.23`; `jsonschema-rs` from `==0.63.1` to `==0.63.2`; `pyrate-limiter` from `==4.5.1` to `==4.6.0`; `schemathesis` from `4.34.2` to `4.34.4`; `schemathesis` from `==4.34.2` to `==4.34.4`; `vitest` from `^5.1.1` to `^5.1.2`.
