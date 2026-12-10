@@ -148,7 +148,7 @@
     {
       "name": "OpenSSL",
       "version_arg": "OPENSSL_VERSION",
-      "source": "https://github.com/openssl/openssl",
+      "source": "https://github.com/openssl/openssl/tree/openssl-4.1.1",
       "license": "Apache-2.0",
       "notice_location": "/usr/share/doc/darklab-shell/licenses/OpenSSL.txt"
     },
