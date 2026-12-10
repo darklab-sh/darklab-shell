@@ -23,8 +23,8 @@ ARG KATANA_PGX_VERSION=v5.13.0
 # renovate: datasource=github-tags depName=tianon/gosu
 ARG GOSU_VERSION=1.20
 # renovate: datasource=github-tags depName=openssl/openssl extractVersion=^openssl-(?<version>.*)$
-ARG OPENSSL_VERSION=4.1.0
-ARG OPENSSL_SHA256=50c17baf54cb008f6ce42d50deb4b28050a1aad711636cabd4b241c7e90cc2fd
+ARG OPENSSL_VERSION=4.1.1
+ARG OPENSSL_SHA256=cb6a1080edd2f71fd0cf785d57df479fe67998aa166151f407cb50e50db8fc62
 # renovate: datasource=github-tags depName=rbsec/sslscan
 ARG SSLSCAN_VERSION=2.2.4
 # renovate: datasource=go depName=github.com/projectdiscovery/nuclei/v3 versioning=go
