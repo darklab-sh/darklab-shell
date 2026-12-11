@@ -61,6 +61,8 @@ Entries favor clear outcomes first, then implementation and test details when th
 
 ### Fixed
 
+- **Container builds accept the HTTPx browser-launch refactor.** Refreshed the patch context for HTTPx 1.13.1 while keeping its temporary `leakless` helper disabled, preserving screenshots with non-executable `/tmp` storage. A regression test applies the patch with real Git and checks that only the intended setting changes.
+
 - **Schemathesis update qualification preserves findings and request bounds.**
   - **Root cause:** Generated parameter names containing control characters caused report rejection. Schemathesis 4.34 also enables failure shrinking, which adds requests beyond the reviewed case limit.
   - **Fix:** Non-printable or oversized parameter names become stable SHA-256 labels, while readable names and the parameter-count limit stay unchanged. Reviewed commands explicitly disable shrinking; report limits and the independently qualified version pin remain enforced.
