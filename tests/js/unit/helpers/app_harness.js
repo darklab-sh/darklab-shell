@@ -8,7 +8,7 @@ import { isUsableAppConfig } from '../../../../app/static/js/core/config.js'
 import { startShellSession } from '../../../../app/static/js/core/shell_startup.js'
 import { bindPressable } from '../../../../app/static/js/ui/ui_pressable.js'
 
-const BASE_MATCH_MEDIA = window.matchMedia
+const BASE_MATCH_MEDIA = Object.getOwnPropertyDescriptor(window, 'matchMedia')
 const BASE_VISUAL_VIEWPORT = window.visualViewport
 const BASE_MAX_TOUCH_POINTS = navigator.maxTouchPoints
 
@@ -151,7 +151,7 @@ export async function loadAppFns({
   })
   if (!mobileViewport) {
     if (BASE_MATCH_MEDIA === undefined) delete window.matchMedia
-    else window.matchMedia = BASE_MATCH_MEDIA
+    else Object.defineProperty(window, 'matchMedia', BASE_MATCH_MEDIA)
     if (BASE_VISUAL_VIEWPORT === undefined) delete window.visualViewport
     else Object.defineProperty(window, 'visualViewport', { configurable: true, value: BASE_VISUAL_VIEWPORT })
     if (BASE_MAX_TOUCH_POINTS === undefined) delete window.navigator.maxTouchPoints
@@ -612,7 +612,7 @@ export async function loadAppFns({
   mobileCmdInput.focus = vi.fn()
   mobileCmdInput.blur = vi.fn()
 
-  const originalMatchMedia = window.matchMedia
+  const originalMatchMedia = Object.getOwnPropertyDescriptor(window, 'matchMedia')
   const originalVisualViewport = window.visualViewport
   const originalScrollTo = window.scrollTo
   const originalMaxTouchPoints = navigator.maxTouchPoints
@@ -1245,10 +1245,7 @@ export async function loadAppFns({
       }
       if (originalMatchMedia === undefined) delete window.matchMedia
       else
-        Object.defineProperty(window, 'matchMedia', {
-          configurable: true,
-          value: originalMatchMedia,
-        })
+        Object.defineProperty(window, 'matchMedia', originalMatchMedia)
       if (originalVisualViewport === undefined) delete window.visualViewport
       else
         Object.defineProperty(window, 'visualViewport', {
