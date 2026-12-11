@@ -16,6 +16,8 @@ Entries favor clear outcomes first, then implementation and test details when th
 
 ### Changed
 
+- **Dependency versions are updated.** Updated `@playwright/test` from `^1.65.1` to `^1.65.2`; `authlib` from `==1.9.10` to `==1.9.11`; `brace-expansion` from `5.1.2` to `5.1.4`; `github.com/getkin/kin-openapi` from `v0.153.0` to `v0.154.0`; `github.com/projectdiscovery/httpx` from `v1.12.0` to `v1.13.1`; `github.com/projectdiscovery/katana` from `v1.8.0` to `v1.9.0`; `github.com/projectdiscovery/naabu/v2` from `v2.7.0` to `v2.8.0`; `golang` from `1.27.4` to `1.27.5`; `golang.org/x/crypto` from `v0.59.0` to `v0.61.0`; `golang.org/x/net` from `v0.63.0` to `v0.65.0`; `hadolint/hadolint` from `2.15.1` to `2.16.1`; `hypothesis` from `==6.170.26` to `==6.170.36`; `idna` from `==3.20` to `==3.21`; `js-yaml` from `5.5.0` to `5.6.0`; `jsonschema-rs` from `==0.63.2` to `==0.65.0`; `projectdiscovery/tlsx` from `v1.5.1` to `v1.5.2`; `psycopg` from `>=3.3.9,<4` to `>=3.3.10,<4`; `python` from `3.14.10-slim` to `3.14.11-slim`; `schemathesis` from `4.34.4` to `4.35.3`; `schemathesis` from `==4.34.4` to `==4.35.3`; `sqlmapproject/sqlmap` from `1.10.11` to `1.10.12`; `stylelint` from `^18.1.0` to `^18.2.0`.
+
 - **Bundled OpenSSL includes the latest 4.1 security fixes.** Updated OpenSSL from `4.1.0` to `4.1.1` with its verified release-archive checksum, fixing CVE-2026-120665 and the other advisories covered by the patch release. The container vulnerability threshold and sslscan's separate Debian OpenSSL libraries are unchanged.
 
 - **npm security updates cover the JavaScript dependency tree.** Updated `cross-spawn` from `7.0.6` to `7.1.2`, `dompurify` from `3.4.17` to `3.5.1`, and the ESLint-scoped `minimatch` override from `11.0.9` to `11.0.12` to resolve the reported command-injection, template-sanitization, and matcher-cache advisories. The audit threshold and local `braces` security patch are unchanged.
@@ -58,6 +60,8 @@ Entries favor clear outcomes first, then implementation and test details when th
 - **TLS tools use compatible OpenSSL libraries.** The standalone command uses OpenSSL 4.1 and retains its legacy provider. sslscan 2.2.3 builds against Debian's OpenSSL 3 libraries, preserving the protocol APIs it still needs.
 
 ### Fixed
+
+- **Container builds accept the HTTPx browser-launch refactor.** Refreshed the patch context for HTTPx 1.13.1 while keeping its temporary `leakless` helper disabled, preserving screenshots with non-executable `/tmp` storage. A regression test applies the patch with real Git and checks that only the intended setting changes.
 
 - **Schemathesis update qualification preserves findings and request bounds.**
   - **Root cause:** Generated parameter names containing control characters caused report rejection. Schemathesis 4.34 also enables failure shrinking, which adds requests beyond the reviewed case limit.

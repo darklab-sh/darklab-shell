@@ -1957,6 +1957,45 @@ def test_runtime_image_includes_app_and_excludes_local_overlays(tmp_path: Path):
     assert "deploy/darklab-deploy.sh.in" in package["scripts"]["lint:shell"]
 
 
+def test_httpx_browser_patch_applies_to_the_refactored_constructor(tmp_path: Path):
+    # The relevant upstream HTTPX constructor shape: NewBrowser delegates to
+    # newBrowser, and the old commented-out process cleanup is no longer here.
+    source = (
+        "func NewBrowser(proxy string, useLocal bool, optionalArgs map[string]string) (*Browser, error) {\n"
+        "\treturn newBrowser(proxy, proxy, useLocal, optionalArgs)\n"
+        "}\n\n"
+        "func newBrowser(proxy, downloadProxy string, useLocal bool, optionalArgs map[string]string) (*Browser, error) {\n"
+        '\tdataStore, err := os.MkdirTemp("", "nuclei-*")\n'
+        "\tif err != nil {\n"
+        '\t\treturn nil, errors.Wrap(err, "could not create temporary directory")\n'
+        "\t}\n\n"
+        "\tchromeLauncher := launcher.New().\n"
+        "\t\tLeakless(true).\n"
+        '\t\tSet("disable-gpu", "true").\n'
+        '\t\tSet("ignore-certificate-errors", "true").\n'
+        '\t\tSet("ignore-certificate-errors", "1").\n'
+        "\t\tHeadless(true).\n"
+        "\t\tUserDataDir(dataStore)\n"
+    )
+    headless_path = tmp_path / "runner" / "headless.go"
+    headless_path.parent.mkdir()
+    headless_path.write_text(source, encoding="utf-8")
+    patch_path = ROOT / "scripts" / "container" / "patches" / "httpx-disable-leakless.patch"
+    for flags in (["--check"], []):
+        result = subprocess.run(
+            ["git", "apply", *flags, str(patch_path)],
+            cwd=tmp_path,
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode == 0, result.stderr
+
+    assert headless_path.read_text(encoding="utf-8") == source.replace(
+        "Leakless(true)", "Leakless(false)"
+    )
+
+
 def _run_fake_go_tool_installer(
     tmp_path: Path,
     *,

@@ -4,20 +4,20 @@
 
 # SSLyze 6.3.1 requires nassl 5.4.x, whose wheels support Python through 3.14.
 # https://pypi.org/project/nassl/5.4.0/#files
-ARG PYTHON_BASE_IMAGE=python:3.14.10-slim
+ARG PYTHON_BASE_IMAGE=python:3.14.11-slim
 # renovate: datasource=golang-version depName=golang versioning=go
-ARG GO_VERSION=1.27.4
-ARG GO_LINUX_AMD64_SHA256=7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840
-ARG GO_LINUX_ARM64_SHA256=3392582988a273a87ab5043ee1b2c9c17a2c3c00580bf9326c47a2e0aaaeac92
+ARG GO_VERSION=1.27.5
+ARG GO_LINUX_AMD64_SHA256=174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91
+ARG GO_LINUX_ARM64_SHA256=6646f0fca41f88090aef3ebbfc2b93a80b33c329f16f8a140302809eea0ebbdb
 ARG GO_BUILD_PARALLELISM=2
 # renovate: datasource=go depName=golang.org/x/crypto versioning=go
-ARG GO_X_CRYPTO_VERSION=v0.59.0
+ARG GO_X_CRYPTO_VERSION=v0.61.0
 # renovate: datasource=go depName=golang.org/x/net versioning=go
-ARG GO_X_NET_VERSION=v0.63.0
+ARG GO_X_NET_VERSION=v0.65.0
 # renovate: datasource=go depName=github.com/andybalholm/brotli versioning=go
 ARG GO_BROTLI_VERSION=v1.3.0
 # renovate: datasource=go depName=github.com/getkin/kin-openapi versioning=go
-ARG KIN_OPENAPI_VERSION=v0.153.0
+ARG KIN_OPENAPI_VERSION=v0.154.0
 # renovate: datasource=go depName=github.com/jackc/pgx/v5 versioning=go
 ARG KATANA_PGX_VERSION=v5.13.0
 # renovate: datasource=github-tags depName=tianon/gosu
@@ -32,15 +32,15 @@ ARG NUCLEI_VERSION=v3.11.1
 # renovate: datasource=go depName=github.com/projectdiscovery/subfinder/v2 versioning=go
 ARG SUBFINDER_VERSION=v2.17.0
 # renovate: datasource=go depName=github.com/projectdiscovery/httpx versioning=go
-ARG HTTPX_VERSION=v1.12.0
+ARG HTTPX_VERSION=v1.13.1
 # renovate: datasource=go depName=github.com/projectdiscovery/dnsx versioning=go
 ARG DNSX_VERSION=v1.3.1
 # renovate: datasource=go depName=github.com/projectdiscovery/naabu/v2 versioning=go
-ARG NAABU_VERSION=v2.7.0
+ARG NAABU_VERSION=v2.8.0
 # renovate: datasource=go depName=github.com/projectdiscovery/katana versioning=go
-ARG KATANA_VERSION=v1.8.0
+ARG KATANA_VERSION=v1.9.0
 # renovate: datasource=github-tags depName=projectdiscovery/tlsx
-ARG TLSX_VERSION=v1.5.1
+ARG TLSX_VERSION=v1.5.2
 # renovate: datasource=go depName=github.com/projectdiscovery/cdncheck versioning=go
 ARG CDNCHECK_VERSION=v1.4.0
 # renovate: datasource=go depName=github.com/owasp-amass/amass/v5 versioning=go
@@ -83,13 +83,13 @@ ARG DALFOX_LINUX_ARM64_ASSET=dalfox-v3.3.0-linux-aarch64-musl.tar.gz
 ARG DALFOX_LINUX_ARM64_SHA256=f63b98296b56f0575df5a4539ce1806f07218100d18d87d8db512648b6c5c6cb
 ARG DALFOX_LICENSE_SHA256=ffb8b51dc4186526fa4cc8226e458f8655dcfa2feed8e90a8543d77441b8e572
 # renovate: datasource=pypi depName=schemathesis versioning=pep440
-ARG SCHEMATHESIS_VERSION=4.34.4
+ARG SCHEMATHESIS_VERSION=4.35.3
 # renovate: datasource=go depName=github.com/lc/gau/v2 versioning=go
 ARG GAU_VERSION=v2.2.4
 ARG GAU_MODULE_SUM=h1:FKPek3tA4fSp/hFgM9NILpGUbC1ArKKab1KQGpNfxAQ=
 # renovate: datasource=github-tags depName=sqlmapproject/sqlmap
-ARG SQLMAP_VERSION=1.10.11
-ARG SQLMAP_COMMIT=6faa9bb929347189a62c046d7d02349140e9933d
+ARG SQLMAP_VERSION=1.10.12
+ARG SQLMAP_COMMIT=0e3c13741aecc42dce4536d8a11d832c074d0fb5
 ARG SQLMAP_LICENSE_SHA256=b1bbb62f5b272a6247d442d5e4f644a5bca7138e70776539ec84a5a90433fd13
 # renovate: datasource=go depName=github.com/pouriyajamshidi/tcping/v2 versioning=go
 ARG TCPING_VERSION=v2.8.0
@@ -119,7 +119,7 @@ ARG APP_VERSION=3.1.2
 ARG VCS_REF=unknown
 ARG BUILD_DATE=unknown
 ARG APT_CACHE_EPOCH=1970-01-01
-ARG PYTHON_VERSION=3.14.10
+ARG PYTHON_VERSION=3.14.11
 ARG PYTHON_BASE_DIGEST=unresolved
 ARG PYTHON_BASE_INDEX_DIGEST=unresolved
 

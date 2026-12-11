@@ -659,6 +659,12 @@ container smoke and release checks still qualify the resulting image. Build
 metadata, unpinned apt packages, the PostgreSQL client family, and its signing-key
 fingerprint aren't independent annotated update targets.
 
+HTTPx's browser-launch patch disables Rod's temporary `leakless` executable so
+screenshots work with non-executable `/tmp` storage. Review the patch against the
+pinned upstream source when updating HTTPx; a constructor refactor can invalidate
+its context even when the setting hasn't changed. The build checks patch application
+before compiling, and the production-install tests exercise the patch with real Git.
+
 `scripts/check_versions.sh` reports drift across pinned Python, Node, Docker, CI runner, Go, pip, gem, and GitHub versions versus the latest published versions it can find. Container checks read complete OCI registry-v2 tag listings from the image's own registry, reuse one listing per repository, and verify checked-in digest pins before showing the digest for a newer tag. Most Go tools use stable module tags from the public Go proxy. The checker follows each upstream's release shape for exceptions: vt-cli uses the root module's latest canonical Go version; IPinfo, TLSX, and urlscan-cli use their GitHub releases; and SQLMap uses its monthly repository tags. The GitLab CLI release image is kept in the `CI_GITLAB_CLI_IMAGE` variable with both an exact version and digest, covered by the production-install contract, and recorded in release evidence. Run the checker locally any time you are about to bump a dependency:
 
 ```bash
