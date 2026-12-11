@@ -2587,6 +2587,7 @@ describe('app helpers', () => {
   })
 
   it('omits the interactive tools chapter from the terminal tour on mobile', async () => {
+    const matchMediaDescriptor = Object.getOwnPropertyDescriptor(window, 'matchMedia')
     const output = document.createElement('div')
     const tourConfig = {
       workspace_enabled: true,
@@ -2625,6 +2626,9 @@ describe('app helpers', () => {
     } finally {
       restoreViewport()
     }
+    expect(Object.getOwnPropertyDescriptor(window, 'matchMedia')).toEqual(matchMediaDescriptor)
+    await loadAppFns()
+    expect(Object.getOwnPropertyDescriptor(window, 'matchMedia')).toEqual(matchMediaDescriptor)
   })
 
   it('serves runtime autocomplete context for theme and config values', async () => {

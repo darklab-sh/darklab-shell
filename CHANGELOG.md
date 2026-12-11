@@ -63,6 +63,8 @@ Entries favor clear outcomes first, then implementation and test details when th
 
 ### Fixed
 
+- **Browser unit tests restore media-query properties after mobile scenarios.** The app harness preserves the original `matchMedia` descriptor, so mobile tests don't leave a read-only mock that breaks later desktop tests with jsdom 31.2.
+
 - **Container builds accept the HTTPx browser-launch refactor.** Refreshed the patch context for HTTPx 1.13.1 while keeping its temporary `leakless` helper disabled, preserving screenshots with non-executable `/tmp` storage. A regression test applies the patch with real Git and checks that only the intended setting changes.
 
 - **Schemathesis update qualification preserves findings and request bounds.**
