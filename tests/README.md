@@ -522,6 +522,8 @@ Report and evidence-package coverage selects current and archived cycles, preser
 
 The shared Assessment controller coverage also sets and clears reason-required manual check decisions, renders their saved reason, privacy-safe actor, and time on desktop and mobile, checks both action paths, and keeps the control disabled for view-only members.
 
+The app harness restores the original `matchMedia` property descriptor after mobile scenarios so later desktop tests keep the same browser API behavior.
+
 Large jsdom setup lives in focused helper modules under `tests/js/unit/helpers/` so high-change areas such as app chrome, session identity, and Files/workspace behavior can share setup without growing individual spec files.
 
 Runner stream tests wait for the terminal status before checking completed output or replacing a fixture. Flushing promises alone doesn't finish batches deferred to a timer. Runner fixtures close their streams, clear their timers, and reset body classes between cases so delayed exits and mobile focus state can't affect another test. The output-filter check also forces a yield before the exit event.
