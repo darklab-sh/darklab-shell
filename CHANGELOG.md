@@ -16,6 +16,8 @@ Entries favor clear outcomes first, then implementation and test details when th
 
 ### Changed
 
+- **Dependency versions are updated.** Updated `hypothesis` from `==6.173.2` to `==6.173.3`; `jsonschema-rs` from `==0.65.0` to `==0.66.0`; `schemathesis` from `4.35.3` to `4.36.0`; `schemathesis` from `==4.35.3` to `==4.36.0`.
+
 - **Dependency versions are updated.** Updated `eslint` from `^10.16.0` to `^10.17.0`; `hypothesis` from `==6.170.43` to `==6.173.2`; `jsdom` from `^31.2.0` to `^31.3.0`; `minimatch` from `11.0.12` to `11.0.13`; `re2js` from `2.10.0` to `2.11.0`.
 
 - **Dependency versions are updated.** Updated `@playwright/test` from `^1.65.2` to `^1.66.0`; `hypothesis` from `==6.170.36` to `==6.170.43`; `idna` from `==3.21` to `==3.22`; `jsdom` from `^31.0.1` to `^31.2.0`; `ruff` from `==0.17.6` to `==0.17.7`.
