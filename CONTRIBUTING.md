@@ -473,11 +473,18 @@ need privileged mode and the `/certs/client` volume. The `docker-build-selinux`
 and `podman-build-rootless` fanout jobs use the native SELinux Docker and rootless Podman contracts
 below, with DinD services and TLS settings disabled.
 
-The warmer and every Docker consumer build from a tracked Git archive with fixed
-file modes, keeping host ownership, timestamps, ACLs, and SELinux labels out of shared
-cache keys. The warmer exports one validated UTC date key that every fanout build
-uses for the refreshed runtime APT layer. AWS workers do not retain a local image cache
-between jobs; the registry cache supplies reusable AMD64 build layers.
+The warmer resolves both Python base digests from one index and shares a UTC date
+for the runtime APT layer. Docker builds use a tracked Git archive with fixed file
+modes so host ownership, timestamps, ACLs, and SELinux labels stay out of cache keys.
+AMD64 builds reuse the registry cache. Native ARM64 builds run without it.
+
+The daily schedule sets `SCHEDULED_DOCKER_BUILD_FANOUT=1` on the protected default
+branch. The two AWS Docker jobs push `nightly-amd64` and `nightly-arm64` to the
+project's GitLab registry. Once both jobs and the SELinux and rootless Podman
+builds succeed, `docker-publish-nightly` checks that the proposed index contains
+exactly the two Linux images recorded by this pipeline, then updates `nightly`.
+The platform tags can move independently, so pull `nightly` for the last complete
+pair. Release signing and Docker Hub publication run separately on release tags.
 
 ### Native ARM64 Runner
 

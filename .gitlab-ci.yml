@@ -639,13 +639,16 @@ docker-build-cache-amd64:
     - |
       python_base_image=$(sed -n 's/^ARG PYTHON_BASE_IMAGE=//p' Dockerfile)
       docker buildx imagetools inspect --raw "$python_base_image" > python-base-index.json
-      python_base_digest=$(jq -r '
-        [.manifests[]
-          | select(.platform.os == "linux" and .platform.architecture == "amd64")
-          | select((.annotations["vnd.docker.reference.type"] // "") != "attestation-manifest")
-        ][0].digest // empty
-      ' python-base-index.json)
-      printf '%s' "$python_base_digest" | grep -Eq '^sha256:[0-9a-f]{64}$'
+      platform_digest() {
+        jq -er --arg arch "$1" '
+          [.manifests[]
+            | select(.platform.os == "linux" and .platform.architecture == $arch)
+            | select((.annotations["vnd.docker.reference.type"] // "") != "attestation-manifest")
+          ][0].digest | select(type == "string" and test("^sha256:[0-9a-f]{64}$"))
+        ' python-base-index.json
+      }
+      python_base_digest=$(platform_digest amd64)
+      arm64_base_digest=$(platform_digest arm64)
       apt_cache_epoch=$(sh scripts/container/resolve_apt_cache_epoch.sh \
         "$CI_PIPELINE_CREATED_AT")
       cache_image="${CI_REGISTRY_IMAGE}:buildcache-amd64"
@@ -663,6 +666,7 @@ docker-build-cache-amd64:
       printf '%s\n' \
         "SCHEDULED_PYTHON_BASE_IMAGE=${python_base_image}" \
         "SCHEDULED_PYTHON_BASE_DIGEST=${python_base_digest}" \
+        "SCHEDULED_ARM64_PYTHON_BASE_DIGEST=${arm64_base_digest}" \
         "SCHEDULED_APT_CACHE_EPOCH=${apt_cache_epoch}" \
         "SCHEDULED_AMD64_CACHE_REF=${cache_image}" \
         > scheduled-docker-cache.env
@@ -691,31 +695,56 @@ docker-build-cache-amd64:
     - echo "$CI_REGISTRY_PASSWORD" | docker login "$CI_REGISTRY" -u "$CI_REGISTRY_USER" --password-stdin
     - |
       test -n "$SCHEDULED_PYTHON_BASE_IMAGE"
-      printf '%s' "$SCHEDULED_PYTHON_BASE_DIGEST" | grep -Eq '^sha256:[0-9a-f]{64}$'
       apt_cache_epoch=$(sh scripts/container/resolve_apt_cache_epoch.sh \
         "$SCHEDULED_APT_CACHE_EPOCH")
       test "$apt_cache_epoch" = "$SCHEDULED_APT_CACHE_EPOCH"
       test "$SCHEDULED_AMD64_CACHE_REF" = "${CI_REGISTRY_IMAGE}:buildcache-amd64"
+      architecture=amd64
+      set -- --load --tag "darklab_shell:${CI_COMMIT_SHA}"
+      if [ "$CI_COMMIT_REF_PROTECTED" = "true" ] && [ "${CI_COMMIT_BRANCH:-}" = "$CI_DEFAULT_BRANCH" ]; then
+        case "$CI_JOB_NAME" in
+          docker-build-amd64|docker-build-arm64)
+            architecture=${CI_JOB_NAME#docker-build-}
+            # Apply build metadata as labels so the warmed filesystem layers stay reusable.
+            set -- --push --tag "${CI_REGISTRY_IMAGE}:nightly-${architecture}" \
+              --label "org.opencontainers.image.version=nightly" \
+              --label "org.opencontainers.image.revision=${CI_COMMIT_SHA}" \
+              --label "sh.darklab.git.revision=${CI_COMMIT_SHA}" \
+              --label "org.opencontainers.image.created=${CI_PIPELINE_CREATED_AT}"
+            ;;
+        esac
+      fi
+      if [ "$architecture" = arm64 ]; then
+        python_base_digest=$SCHEDULED_ARM64_PYTHON_BASE_DIGEST
+      else
+        python_base_digest=$SCHEDULED_PYTHON_BASE_DIGEST
+        set -- "$@" --cache-from "type=registry,ref=${SCHEDULED_AMD64_CACHE_REF}"
+      fi
+      printf '%s' "$python_base_digest" | grep -Eq '^sha256:[0-9a-f]{64}$'
       build_context=$(mktemp)
       trap 'rm -f "$build_context"' EXIT
       scripts/container/create_portable_build_context.sh "$build_context"
-      docker buildx build --pull --platform linux/amd64 --provenance=false \
-        --progress=plain \
-        --build-arg "PYTHON_BASE_IMAGE=${SCHEDULED_PYTHON_BASE_IMAGE}@${SCHEDULED_PYTHON_BASE_DIGEST}" \
-        --build-arg "PYTHON_BASE_DIGEST=${SCHEDULED_PYTHON_BASE_DIGEST}" \
+      docker buildx build --pull --platform "linux/${architecture}" --provenance=false \
+        --progress=plain --metadata-file "${CI_JOB_NAME}.json" \
+        --build-arg "PYTHON_BASE_IMAGE=${SCHEDULED_PYTHON_BASE_IMAGE}@${python_base_digest}" \
+        --build-arg "PYTHON_BASE_DIGEST=${python_base_digest}" \
         --build-arg "APT_CACHE_EPOCH=${apt_cache_epoch}" \
-        --cache-from "type=registry,ref=${SCHEDULED_AMD64_CACHE_REF}" \
-        --load --tag "darklab_shell:${CI_COMMIT_SHA}" - < "$build_context"
+        "$@" - < "$build_context"
 
 docker-build-amd64:
   extends: .scheduled-docker-build
   tags:
     - aws-spot-amd64
+  artifacts: &nightly-build-metadata
+    paths:
+      - ${CI_JOB_NAME}.json
+    expire_in: 1 day
 
 docker-build-arm64:
   extends: .scheduled-docker-build
   tags:
     - aws-spot-arm64
+  artifacts: *nightly-build-metadata
 
 docker-build-selinux:
   extends: .scheduled-docker-build
@@ -756,6 +785,43 @@ podman-build-rootless:
         --build-arg "TARGETARCH=amd64" \
         --build-arg "APT_CACHE_EPOCH=${apt_cache_epoch}" \
         --format docker --tag "darklab_shell:${CI_COMMIT_SHA}" .
+
+docker-publish-nightly:
+  extends: .docker-dind
+  stage: publish
+  resource_group: docker-publish-nightly
+  needs:
+    - job: docker-build-amd64
+      artifacts: true
+    - job: docker-build-arm64
+      artifacts: true
+    - job: docker-build-selinux
+      artifacts: false
+    - job: podman-build-rootless
+      artifacts: false
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule" && $SCHEDULED_DOCKER_BUILD_FANOUT == "1" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_COMMIT_REF_PROTECTED == "true"'
+    - when: never
+  before_script:
+    - *docker-ready
+    - apk add --no-cache jq
+  script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login "$CI_REGISTRY" -u "$CI_REGISTRY_USER" --password-stdin
+    - |
+      # Use this pipeline's digests even if a concurrent build moves either platform tag.
+      set -eu
+      image_digest() {
+        jq -er '."containerimage.digest" | select(type == "string" and test("^sha256:[0-9a-f]{64}$"))' "$1"
+      }
+      amd64=$(image_digest docker-build-amd64.json)
+      arm64=$(image_digest docker-build-arm64.json)
+      set -- "${CI_REGISTRY_IMAGE}@${amd64}" "${CI_REGISTRY_IMAGE}@${arm64}"
+      docker buildx imagetools create --dry-run "$@" > nightly-index.json
+      jq -e --arg amd64 "$amd64" --arg arm64 "$arm64" '
+        [.manifests[] | [.platform.os, .platform.architecture, .digest]] | sort ==
+          [["linux", "amd64", $amd64], ["linux", "arm64", $arm64]]
+      ' nightly-index.json
+      docker buildx imagetools create --tag "${CI_REGISTRY_IMAGE}:nightly" "$@"
 
 .protected-release-tag:
   rules:

@@ -287,6 +287,8 @@ Assessments can hand reviewed work to operator-managed ZAP and private OAST serv
 
 ## Running in a Development Environment
 
+To try the latest daily build on Linux AMD64 or ARM64, run `docker pull registry.gitlab.com/darklab.sh/darklab_shell:nightly`. This tag follows successful daily builds of `main`. For production, use the [signed release](#production-deployment).
+
 Use a repository checkout when you're changing darklab_shell or want a faster edit-and-restart loop. These paths are for development rather than normal self-hosted installation.
 
 ### Source-Mounted Docker Stack

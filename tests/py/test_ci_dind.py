@@ -3,6 +3,7 @@
 
 """Docker CI jobs keep the ephemeral daemon and native host checks separate."""
 
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -37,6 +38,7 @@ DIND_JOBS = (
     "docker-build",
     "docker-build-cache-amd64",
     *SCHEDULED_DIND_JOBS,
+    "docker-publish-nightly",
     "release-python-base-resolution",
     "release-image-amd64",
     "release-image-amd64-smoke",
@@ -112,6 +114,125 @@ def test_ci_changes_run_deterministic_container_smoke_on_branches_and_merge_requ
     job = effective_job("container-smoke-test-deterministic")
     assert job.get("allow_failure", False) is False
     assert job["variables"]["RUN_CONTAINER_SMOKE_TEST_RETRIES"] == "0"
+
+
+def test_nightly_publication_requires_the_protected_default_branch_schedule_and_all_builds():
+    scheduled = '$CI_PIPELINE_SOURCE == "schedule" && $SCHEDULED_DOCKER_BUILD_FANOUT == "1"'
+    job = effective_job("docker-publish-nightly")
+    assert job["rules"] == [
+        {"if": scheduled + ' && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_COMMIT_REF_PROTECTED == "true"'},
+        {"when": "never"},
+    ]
+    assert job["resource_group"] == "docker-publish-nightly"
+    assert {need["job"]: need["artifacts"] for need in job["needs"]} == {
+        "docker-build-amd64": True, "docker-build-arm64": True,
+        "docker-build-selinux": False, "podman-build-rootless": False,
+    }
+    for name in SCHEDULED_DIND_JOBS:
+        child = effective_job(name)
+        assert child["rules"] == [{"if": scheduled}, {"when": "never"}]
+        assert child["artifacts"]["paths"] == ["${CI_JOB_NAME}.json"]
+
+
+@pytest.fixture
+def nightly_job(tmp_path):
+    """Run the CI shell with real jq and local stand-ins for Docker and the Git archive."""
+    helpers = tmp_path / "scripts" / "container"
+    helpers.mkdir(parents=True)
+    (helpers / "resolve_apt_cache_epoch.sh").symlink_to(ROOT / "scripts/container/resolve_apt_cache_epoch.sh")
+    context = helpers / "create_portable_build_context.sh"
+    context.write_text('#!/bin/sh\necho context > "$1"\n')
+    context.chmod(0o755)
+    (tmp_path / "Dockerfile").write_text("ARG PYTHON_BASE_IMAGE=python:fixture\n")
+    docker = tmp_path / "docker"
+    docker.write_text(r'''#!/bin/sh
+echo "$*" >> commands
+case "$*" in
+    "login "*) cat >/dev/null ;;
+    "buildx imagetools inspect --raw "*) cat base.json ;;
+    "buildx build "*) grep -qx context ;;
+    "buildx imagetools create --dry-run "*) cat proposed.json ;;
+    "buildx imagetools create --tag "*) touch published ;;
+    *) exit 2 ;;
+esac
+''')
+    docker.chmod(0o755)
+
+    def run(name, **overrides):
+        env = {
+            "PATH": f'{tmp_path}{os.pathsep}{os.environ["PATH"]}',
+            "CI_REGISTRY": "registry.test", "CI_REGISTRY_IMAGE": "registry.test/project",
+            "CI_REGISTRY_USER": "test", "CI_REGISTRY_PASSWORD": "fixture",
+            "CI_JOB_NAME": name, "CI_COMMIT_SHA": "abc123", "CI_PIPELINE_CREATED_AT": "2026-12-14T10:00:00Z",
+            "CI_DEFAULT_BRANCH": "main", "CI_COMMIT_BRANCH": "main", "CI_COMMIT_REF_PROTECTED": "true",
+            **overrides,
+        }
+        (tmp_path / "commands").write_text("")
+        return subprocess.run(
+            ["sh", "-eu", "-c", "\n".join(effective_job(name)["script"])],
+            cwd=tmp_path, env=env, capture_output=True, text=True, timeout=5, check=False,
+        )
+
+    return run
+
+
+def _nightly_manifest(arch, char):
+    return {"platform": {"os": "linux", "architecture": arch}, "digest": "sha256:" + char * 64}
+
+
+def test_nightly_builds_use_native_base_digests_and_only_publish_from_the_two_docker_workers(tmp_path, nightly_job):
+    bases = [_nightly_manifest("arm64", "b"), _nightly_manifest("amd64", "a")]
+    (tmp_path / "base.json").write_text(json.dumps({"manifests": bases}))
+    result = nightly_job("docker-build-cache-amd64")
+    assert result.returncode == 0, result.stderr
+    inputs = dict(line.split("=", 1) for line in (tmp_path / "scheduled-docker-cache.env").read_text().splitlines())
+    for base in bases:
+        arch = base["platform"]["architecture"]
+        result = nightly_job(f"docker-build-{arch}", **inputs)
+        assert result.returncode == 0, result.stderr
+        commands = (tmp_path / "commands").read_text()
+        assert f"--platform linux/{arch}" in commands
+        assert f"PYTHON_BASE_IMAGE=python:fixture@{base['digest']}" in commands
+        assert "APT_CACHE_EPOCH=2026-12-14" in commands
+        assert ("--cache-from" in commands) == (arch == "amd64")
+        assert f"--metadata-file docker-build-{arch}.json" in commands
+        assert f"--push --tag registry.test/project:nightly-{arch}" in commands
+        assert "org.opencontainers.image.revision=abc123" in commands
+    for name, overrides in [
+        ("docker-build-selinux", {}),
+        ("docker-build-arm64", {"CI_COMMIT_BRANCH": "other"}),
+        ("docker-build-amd64", {"CI_COMMIT_REF_PROTECTED": "false"}),
+    ]:
+        result = nightly_job(name, **inputs, **overrides)
+        assert result.returncode == 0, result.stderr
+        commands = (tmp_path / "commands").read_text()
+        assert "--load --tag darklab_shell:abc123" in commands
+        assert "--push" not in commands
+
+
+@pytest.mark.parametrize("scenario", ["valid", "missing", "invalid", "wrong-platform", "wrong-digest"])
+def test_nightly_tag_only_moves_for_the_expected_pair_of_digests(tmp_path, nightly_job, scenario):
+    amd = _nightly_manifest("amd64", "a")
+    arm = _nightly_manifest("arm64", "b")
+    for child in (amd, arm):
+        arch = child["platform"]["architecture"]
+        if scenario == "missing" and arch == "arm64":
+            continue
+        digest = "invalid" if scenario == "invalid" else child["digest"]
+        (tmp_path / f"docker-build-{arch}.json").write_text(json.dumps({"containerimage.digest": digest}))
+    if scenario == "wrong-platform":
+        arm["platform"]["architecture"] = "amd64"
+    if scenario == "wrong-digest":
+        arm["digest"] = "sha256:" + "c" * 64
+    (tmp_path / "proposed.json").write_text(json.dumps({"manifests": [arm, amd]}))
+    result = nightly_job("docker-publish-nightly")
+    assert (result.returncode == 0) == (scenario == "valid"), result.stderr
+    assert (tmp_path / "published").exists() == (scenario == "valid")
+    if scenario == "valid":
+        assert (tmp_path / "commands").read_text().splitlines()[-1] == (
+            "buildx imagetools create --tag registry.test/project:nightly "
+            f"registry.test/project@{amd['digest']} registry.test/project@{arm['digest']}"
+        )
 
 
 @pytest.mark.parametrize("name", DIND_JOBS)

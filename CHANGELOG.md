@@ -61,6 +61,8 @@ Entries favor clear outcomes first, then implementation and test details when th
 
 - **TLS tools use compatible OpenSSL libraries.** The standalone command uses OpenSSL 4.1 and retains its legacy provider. sslscan 2.2.3 builds against Debian's OpenSSL 3 libraries, preserving the protocol APIs it still needs.
 
+- **The daily build publishes a `nightly` image to GitLab.** One tag covers Linux AMD64 and ARM64. It updates after both native builds and the SELinux and rootless Podman checks succeed.
+
 ### Fixed
 
 - **Browser unit tests restore media-query properties after mobile scenarios.** The app harness preserves the original `matchMedia` descriptor, so mobile tests don't leave a read-only mock that breaks later desktop tests with jsdom 31.2.
