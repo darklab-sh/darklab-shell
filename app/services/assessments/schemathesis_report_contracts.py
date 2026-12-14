@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 
-SCHEMATHESIS_REPORT_TOOL_VERSION = "4.35.3"
+SCHEMATHESIS_REPORT_TOOL_VERSION = "4.36.0"
 
 
 class SchemathesisReportError(ValueError):
