@@ -1874,6 +1874,30 @@ def test_container_smoke_test_startup(container_smoke_test):
     assert container_smoke_test.startswith("http://")
 
 
+def test_container_smoke_test_python_http_dependencies(container_smoke_test):
+    shell = container_smoke_test.compose + ["exec", "-T", "--user", "appuser", "shell"]
+    _run(shell + ["/usr/bin/python3", "-I", "-c", textwrap.dedent("""
+        from importlib.util import find_spec
+        import certifi
+
+        assert certifi.where() == "/etc/ssl/certs/ca-certificates.crt"
+        for module in ("requests", "urllib3"):
+            assert find_spec(module) is None, f"unexpected Debian {module} install"
+    """)], timeout=30)
+    _run(shell + ["python", "-I", "-c", "import requests, urllib3"], timeout=30)
+
+
+@pytest.mark.parametrize("command", [
+    "curl -sSI --proto-default http allowed-target:8888/",
+    "wget --spider --server-response http://allowed-target:8888/",
+])
+def test_container_smoke_test_download_clients(container_smoke_test, command):
+    _assert_workspace_command_runs(container_smoke_test, _new_smoke_session_id(), {
+        "command": command,
+        "expected_text": ["200 OK"],
+    })
+
+
 def test_container_smoke_test_gunicorn_log_streams(container_smoke_test):
     # A rejected request exercises Gunicorn's worker logger without entering Flask.
     _run(container_smoke_test.compose + ["exec", "-T", "--user", "appuser", "shell", "python", "-c", textwrap.dedent("""

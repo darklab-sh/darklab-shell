@@ -39,14 +39,22 @@ def checkout(tmp_path):
     return tmp_path
 
 
-def test_project_contract_accepts_routine_bumps_and_rejects_security_downgrades(checkout):
+@pytest.mark.parametrize(('name', 'accepted', 'rejected'), [
+    ('GO_X_CRYPTO_VERSION', 'v0.99.0', 'v0.51.0'),
+    ('GO_COMPRESS_VERSION', 'v1.20.2', 'v1.20.1'),
+    ('GO_GIT_VERSION', 'v5.19.2', 'v5.19.1'),
+    ('GO_JOSE_VERSION', 'v4.1.6', 'v4.1.5'),
+    ('GO_GRPC_VERSION', 'v1.83.2', 'v1.83.1'),
+    ('GO_GRPC_VERSION', 'v1.86.0', 'v1.83.2-rc.1'),
+])
+def test_project_contract_accepts_routine_bumps_and_rejects_security_downgrades(checkout, name, accepted, rejected):
     target = checkout / 'Dockerfile'
     content = target.read_text()
-    pin = updates.defaults(checkout)['GO_X_CRYPTO_VERSION']
-    target.write_text(content.replace(f'ARG GO_X_CRYPTO_VERSION={pin}', 'ARG GO_X_CRYPTO_VERSION=v0.99.0'))
+    pin = updates.defaults(checkout)[name]
+    target.write_text(content.replace(f'ARG {name}={pin}', f'ARG {name}={accepted}'))
     assert updates.inspect_update(checkout, [])['reviewRequired'] == []
-    target.write_text(content.replace(f'ARG GO_X_CRYPTO_VERSION={pin}', 'ARG GO_X_CRYPTO_VERSION=v0.51.0'))
-    with pytest.raises(ValueError, match='security minimum'):
+    target.write_text(content.replace(f'ARG {name}={pin}', f'ARG {name}={rejected}'))
+    with pytest.raises(ValueError, match=f'{name} is below the reviewed security minimum'):
         updates.inspect_update(checkout, [])
 
 

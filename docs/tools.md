@@ -110,9 +110,15 @@ Direct `nmap` commands still follow the normal command policy. Assessment servic
 
 `masscan` has no connect fallback. If raw readiness is unavailable, use RustScan or `nmap -sT`.
 
+### `curl`
+
+Use a full URL such as `https://example.test/`. For addresses without a scheme, `--proto-default` accepts `http` or `https`. Supply options directly on the command line. The shell blocks custom curl configuration files.
+
 ### `wget`
 
 With Files enabled, downloads go to the active Files folder. Use `-P downloads` or `--directory-prefix=downloads` to choose a subfolder.
+
+Wget skips startup files. The shell blocks custom configuration (`-e`, `--execute`, `--config`), link conversion (`-k`, `--convert-links`, `--convert-file-only`), and local or remote encoding overrides.
 
 ### `gau`
 

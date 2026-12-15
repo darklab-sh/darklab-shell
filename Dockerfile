@@ -16,6 +16,14 @@ ARG GO_X_CRYPTO_VERSION=v0.61.0
 ARG GO_X_NET_VERSION=v0.65.0
 # renovate: datasource=go depName=github.com/andybalholm/brotli versioning=go
 ARG GO_BROTLI_VERSION=v1.3.0
+# renovate: datasource=go depName=github.com/klauspost/compress versioning=go
+ARG GO_COMPRESS_VERSION=v1.21.0
+# renovate: datasource=go depName=github.com/go-git/go-git/v5 versioning=go
+ARG GO_GIT_VERSION=v5.19.4
+# renovate: datasource=go depName=github.com/go-jose/go-jose/v4 versioning=go
+ARG GO_JOSE_VERSION=v4.1.9
+# renovate: datasource=go depName=google.golang.org/grpc versioning=go
+ARG GO_GRPC_VERSION=v1.86.0
 # renovate: datasource=go depName=github.com/getkin/kin-openapi versioning=go
 ARG KIN_OPENAPI_VERSION=v0.154.0
 # renovate: datasource=go depName=github.com/jackc/pgx/v5 versioning=go
@@ -166,6 +174,10 @@ RUN chmod 0755 /usr/local/bin/install-go-tool && \
 
 FROM go-builder-base AS go-projectdiscovery
 COPY scripts/container/patches/ /usr/local/share/darklab/patches/
+ARG GO_COMPRESS_VERSION
+ARG GO_GIT_VERSION
+ARG GO_JOSE_VERSION
+ARG GO_GRPC_VERSION
 ARG KIN_OPENAPI_VERSION
 ARG NUCLEI_VERSION
 ARG SUBFINDER_VERSION
@@ -179,20 +191,27 @@ ARG CDNCHECK_VERSION
 ARG CHAOS_CLIENT_VERSION
 RUN install-go-tool \
         "github.com/projectdiscovery/nuclei/v3/cmd/nuclei@${NUCLEI_VERSION}" \
-        "github.com/getkin/kin-openapi@${KIN_OPENAPI_VERSION}"
-RUN install-go-tool "github.com/projectdiscovery/subfinder/v2/cmd/subfinder@${SUBFINDER_VERSION}"
+        "github.com/getkin/kin-openapi@${KIN_OPENAPI_VERSION}" \
+        "github.com/klauspost/compress@${GO_COMPRESS_VERSION}" \
+        "github.com/go-git/go-git/v5@${GO_GIT_VERSION}" \
+        "github.com/go-jose/go-jose/v4@${GO_JOSE_VERSION}" \
+        "google.golang.org/grpc@${GO_GRPC_VERSION}"
+RUN install-go-tool "github.com/projectdiscovery/subfinder/v2/cmd/subfinder@${SUBFINDER_VERSION}" \
+        "github.com/klauspost/compress@${GO_COMPRESS_VERSION}"
 # Rod's leakless helper is unpacked below /tmp at runtime. The runtime keeps
 # /tmp non-executable, so launch the reviewed system Chromium directly instead.
 RUN GO_TOOL_SOURCE_PATCH=/usr/local/share/darklab/patches/httpx-disable-leakless.patch \
     install-go-tool "github.com/projectdiscovery/httpx/cmd/httpx@${HTTPX_VERSION}"
-RUN install-go-tool "github.com/projectdiscovery/dnsx/cmd/dnsx@${DNSX_VERSION}"
+RUN install-go-tool "github.com/projectdiscovery/dnsx/cmd/dnsx@${DNSX_VERSION}" \
+        "github.com/klauspost/compress@${GO_COMPRESS_VERSION}"
 RUN install-go-tool "github.com/projectdiscovery/naabu/v2/cmd/naabu@${NAABU_VERSION}"
 RUN install-go-tool \
         "github.com/projectdiscovery/katana/cmd/katana@${KATANA_VERSION}" \
         "github.com/jackc/pgx/v5@${KATANA_PGX_VERSION}"
 RUN install-go-tool "github.com/projectdiscovery/tlsx/cmd/tlsx@${TLSX_VERSION}"
 RUN install-go-tool "github.com/projectdiscovery/cdncheck/cmd/cdncheck@${CDNCHECK_VERSION}"
-RUN install-go-tool "github.com/projectdiscovery/chaos-client/cmd/chaos@${CHAOS_CLIENT_VERSION}"
+RUN install-go-tool "github.com/projectdiscovery/chaos-client/cmd/chaos@${CHAOS_CLIENT_VERSION}" \
+        "github.com/klauspost/compress@${GO_COMPRESS_VERSION}"
 RUN projectdiscovery_license=$(find "$(go env GOMODCACHE)/github.com/projectdiscovery" \
         -iname 'LICENSE*' -type f -print -quit) && \
     test -n "$projectdiscovery_license" && \
@@ -204,6 +223,18 @@ RUN projectdiscovery_license=$(find "$(go env GOMODCACHE)/github.com/projectdisc
     install -m 0644 \
         "$(go env GOMODCACHE)/github.com/andybalholm/brotli@${GO_BROTLI_VERSION}/LICENSE" \
         /out/usr/share/doc/darklab-shell/licenses/go-modules/brotli.txt && \
+    install -m 0644 \
+        "$(go env GOMODCACHE)/github.com/klauspost/compress@${GO_COMPRESS_VERSION}/LICENSE" \
+        /out/usr/share/doc/darklab-shell/licenses/go-modules/compress.txt && \
+    install -m 0644 \
+        "$(go env GOMODCACHE)/github.com/go-git/go-git/v5@${GO_GIT_VERSION}/LICENSE" \
+        /out/usr/share/doc/darklab-shell/licenses/go-modules/go-git.txt && \
+    install -m 0644 \
+        "$(go env GOMODCACHE)/github.com/go-jose/go-jose/v4@${GO_JOSE_VERSION}/LICENSE" \
+        /out/usr/share/doc/darklab-shell/licenses/go-modules/go-jose.txt && \
+    cat "$(go env GOMODCACHE)/google.golang.org/grpc@${GO_GRPC_VERSION}/LICENSE" \
+        "$(go env GOMODCACHE)/google.golang.org/grpc@${GO_GRPC_VERSION}/NOTICE.txt" \
+        > /out/usr/share/doc/darklab-shell/licenses/go-modules/grpc.txt && \
     install -m 0644 \
         "$(go env GOMODCACHE)/github.com/getkin/kin-openapi@${KIN_OPENAPI_VERSION}/LICENSE" \
         /out/usr/share/doc/darklab-shell/licenses/go-modules/kin-openapi.txt && \
@@ -580,7 +611,7 @@ RUN case "${APT_CACHE_EPOCH}" in \
         libbrotli1 libc6 libc-bin man-db procps net-tools curl wget iputils-ping nmap dnsutils traceroute \
         netcat-traditional mtr whois tcptraceroute dnsrecon git \
         libnet-ssleay-perl rubygems ruby libxml-writer-perl libjson-perl fping \
-        python3-requests fierce dnsenum libcap2-bin sudo groff-base \
+        python3-certifi fierce dnsenum libcap2-bin sudo groff-base \
         bsdextrautils iptables masscan libpcap0.8 ca-certificates perl \
         postgresql-client-${POSTGRESQL_CLIENT_VERSION} chromium zlib1g unzip \
         inetutils-telnet httping && \

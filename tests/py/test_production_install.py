@@ -1631,6 +1631,7 @@ def test_runtime_image_includes_app_and_excludes_local_overlays(tmp_path: Path):
     defaults = dockerfile_defaults(dockerfile)
     for name in (
         "GO_X_CRYPTO_VERSION", "GO_X_NET_VERSION", "GO_BROTLI_VERSION",
+        "GO_COMPRESS_VERSION", "GO_GIT_VERSION", "GO_JOSE_VERSION", "GO_GRPC_VERSION",
         "KIN_OPENAPI_VERSION", "KATANA_PGX_VERSION", "NUCLEI_VERSION",
         "GOSU_VERSION", "OPENSSL_VERSION", "URLSCAN_CLI_VERSION",
     ):
@@ -1641,6 +1642,10 @@ def test_runtime_image_includes_app_and_excludes_local_overlays(tmp_path: Path):
         ("GO_X_CRYPTO_VERSION", "0.52.0"),
         ("GO_X_NET_VERSION", "0.60.0"),
         ("GO_BROTLI_VERSION", "1.2.7"),
+        ("GO_COMPRESS_VERSION", "1.20.2"),
+        ("GO_GIT_VERSION", "5.19.2"),
+        ("GO_JOSE_VERSION", "4.1.6"),
+        ("GO_GRPC_VERSION", "1.83.2"),
     ):
         assert Version(defaults[name]) >= Version(minimum), f"{name} is below {minimum}"
     native_build = dockerfile.split("AS native-tools", 1)[1].split("FROM ", 1)[0]
@@ -1715,6 +1720,15 @@ def test_runtime_image_includes_app_and_excludes_local_overlays(tmp_path: Path):
     assert "ARG GOBUSTER_VERSION" not in go_builder_stage
     assert "ARG NUCLEI_VERSION" in projectdiscovery_stage
     assert "COPY scripts/container/patches/" in projectdiscovery_stage
+    installs = projectdiscovery_stage.replace("\\\n", " ").splitlines()
+    for tool in ("nuclei", "dnsx", "subfinder", "chaos"):
+        install, = [line for line in installs if f"/cmd/{tool}@" in line]
+        assert '"github.com/klauspost/compress@${GO_COMPRESS_VERSION}"' in install
+        if tool == "nuclei":
+            assert '"github.com/go-git/go-git/v5@${GO_GIT_VERSION}"' in install
+            assert '"github.com/go-jose/go-jose/v4@${GO_JOSE_VERSION}"' in install
+            assert '"google.golang.org/grpc@${GO_GRPC_VERSION}"' in install
+    assert 'google.golang.org/grpc@${GO_GRPC_VERSION}/NOTICE.txt' in projectdiscovery_stage
     assert (
         '"github.com/getkin/kin-openapi@${KIN_OPENAPI_VERSION}"'
         in projectdiscovery_stage
@@ -5800,6 +5814,10 @@ def test_go_tool_installer_verifies_embedded_brotli(
         ({"GO_X_CRYPTO_VERSION": "v0.51.0"}, "GO_X_CRYPTO_VERSION"),
         ({"GO_X_NET_VERSION": "v0.59.0"}, "GO_X_NET_VERSION"),
         ({"GO_BROTLI_VERSION": "v1.2.6"}, "GO_BROTLI_VERSION"),
+        ({"GO_COMPRESS_VERSION": "v1.20.1"}, "GO_COMPRESS_VERSION"),
+        ({"GO_GIT_VERSION": "v5.19.1"}, "GO_GIT_VERSION"),
+        ({"GO_JOSE_VERSION": "v4.1.5"}, "GO_JOSE_VERSION"),
+        ({"GO_GRPC_VERSION": "v1.83.1"}, "GO_GRPC_VERSION"),
     ],
 )
 def test_runtime_version_contract_allows_updates_but_rejects_security_downgrades(

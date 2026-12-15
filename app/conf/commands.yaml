@@ -811,6 +811,13 @@ commands:
   - root: wget
     description: Downloads HTTP(S) resources and can save responses into session files.
     category: Network Diagnostics
+    runtime_adaptations:
+      inject_flags:
+        - flags:
+            - --no-config
+          position: prepend
+          unless_any:
+            - --no-config
     help:
       flags:
         - -h
