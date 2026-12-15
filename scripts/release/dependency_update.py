@@ -18,6 +18,15 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 _EXACT = re.compile(r"v?\d+(?:\.\d+){1,2}(?:-[0-9A-Za-z.-]+)?")
+_GO_SECURITY_MINIMUMS = {
+    "GO_X_CRYPTO_VERSION": (0, 52, 0),
+    "GO_X_NET_VERSION": (0, 60, 0),
+    "GO_BROTLI_VERSION": (1, 2, 7),
+    "GO_COMPRESS_VERSION": (1, 20, 2),
+    "GO_GIT_VERSION": (5, 19, 2),
+    "GO_JOSE_VERSION": (4, 1, 6),
+    "GO_GRPC_VERSION": (1, 83, 2),
+}
 
 
 def defaults(root: Path) -> dict[str, str]:
@@ -41,7 +50,7 @@ def inspect_update(root: Path, updates: list[dict]) -> dict:
     pins = defaults(root)
     checks = []
     reviews = []
-    for key in ("GO_VERSION", "GO_X_CRYPTO_VERSION", "GO_X_NET_VERSION", "GO_BROTLI_VERSION",
+    for key in ("GO_VERSION", *_GO_SECURITY_MINIMUMS,
                 "KIN_OPENAPI_VERSION", "KATANA_PGX_VERSION", "SCHEMATHESIS_VERSION", "SSLYZE_VERSION"):
         if _EXACT.fullmatch(pins[key]) is None:
             raise ValueError(f"{key} must use an exact version")
@@ -61,12 +70,12 @@ def inspect_update(root: Path, updates: list[dict]) -> dict:
     if base is None or pins["PYTHON_VERSION"] != base[1]:
         raise ValueError("Production Python label and base image disagree")
     checks.append("Production Python base and runtime label agree")
-    for argument, minimum in (("GO_X_CRYPTO_VERSION", (0, 52, 0)), ("GO_X_NET_VERSION", (0, 60, 0)),
-                              ("GO_BROTLI_VERSION", (1, 2, 7))):
-        version = tuple(int(part) for part in pins[argument].removeprefix("v").split("-", 1)[0].split("."))
-        if version < minimum:
+    for argument, minimum in _GO_SECURITY_MINIMUMS.items():
+        release, _, prerelease = pins[argument].removeprefix("v").partition("-")
+        version = tuple(int(part) for part in release.split("."))
+        if version < minimum or (version == minimum and prerelease):
             raise ValueError(f"{argument} is below the reviewed security minimum")
-    checks.append("Shared Go dependencies meet independently reviewed security minimums")
+    checks.append("Go dependencies meet independently reviewed security minimums")
     packages = {u["package"] for u in updates}
     if packages & {"sslyze", "shodan"}:
         reviews.append("Review the scanner source patch and exercise the installed CLI against a local fixture")

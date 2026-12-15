@@ -7,6 +7,7 @@ from typing import Any, Mapping
 
 import config as app_config
 from services.commands.postfilters import parse_synthetic_postfilter
+from services.commands.registry_downloads import download_option_restriction_reason
 from services.commands.registry_validation import (
     LOOPBACK_RE,
     PATH_DATA_RE,
@@ -91,29 +92,17 @@ def validate_command(
             exec_command=command_to_validate,
         )
 
-    raw_packet_reason = raw_packet_command_restriction_reason(command_to_validate, cfg)
-    if raw_packet_reason:
+    command_tokens = split_command_argv(command_to_validate.strip())
+    restriction_reason = (
+        raw_packet_command_restriction_reason(command_to_validate, cfg)
+        or trufflehog_git_uri_restriction_reason(command_to_validate)
+        or puredns_resolver_restriction_reason(command_to_validate)
+        or download_option_restriction_reason(command_tokens)
+    )
+    if restriction_reason:
         return result_cls(
             False,
-            raw_packet_reason,
-            display_command=command,
-            exec_command=command_to_validate,
-        )
-
-    trufflehog_git_reason = trufflehog_git_uri_restriction_reason(command_to_validate)
-    if trufflehog_git_reason:
-        return result_cls(
-            False,
-            trufflehog_git_reason,
-            display_command=command,
-            exec_command=command_to_validate,
-        )
-
-    puredns_resolver_reason = puredns_resolver_restriction_reason(command_to_validate)
-    if puredns_resolver_reason:
-        return result_cls(
-            False,
-            puredns_resolver_reason,
+            restriction_reason,
             display_command=command,
             exec_command=command_to_validate,
         )
@@ -159,7 +148,6 @@ def validate_command(
             exec_command=command_to_validate,
         )
 
-    command_tokens = split_command_argv(command_to_validate.strip())
     if sqlmap_reason := sqlmap_detection_only_restriction_reason(command_tokens):
         return result_cls(False, sqlmap_reason, display_command=command,
                           exec_command=command_to_validate)

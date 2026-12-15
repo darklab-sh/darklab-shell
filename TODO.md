@@ -111,6 +111,11 @@ These are possible future improvements, split by whether they look worth carryin
 
 ## Technical Debt
 
+- **Recheck Debian security updates for the runtime image.** When fixes land in Debian stable, rebuild both architectures, verify the installed package revisions, run deterministic smoke tests, and rescan before closing the findings.
+  - Check libxml2 (CVE-2026-6653) and LMDB (CVE-2019-16224, CVE-2019-16225, CVE-2019-16227). Reassess exposure if a tool starts reading untrusted XML or LMDB files through these libraries.
+  - Track curl (CVE-2026-12064) and Wget (CVE-2026-58471, CVE-2026-58472). The command restrictions reduce exposure while the packages remain affected.
+  - Check dnsenum's Net::DNS and HTTP::Date dependencies (CVE-2026-101340 and CVE-2026-14741), including the optional HTTP requests enabled by `--enum`.
+
 - **Replace the local `braces` security patch with a fixed upstream release.** Track [upstream PR 72](https://github.com/micromatch/braces/pull/72) and [GHSA-vfj7-8cjw-p6xm](https://github.com/advisories/GHSA-vfj7-8cjw-p6xm). Once a maintained release fixes nesting in both string and AST entry points, replace the local package and override, update the provenance docs, and retain security regression coverage while qualifying clean installation, audit, Markdown lint, and CSS lint.
 
 ## Research

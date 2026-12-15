@@ -75,6 +75,52 @@ def _check(cmd, allow=None, deny=None):
         return is_command_allowed(cmd)
 
 
+@pytest.mark.parametrize("command", [
+    "curl --proto-default sftp example.test",
+    "curl --proto-default=SCP example.test",
+    "curl --proto-d sftp example.test | head",
+    "curl --expand-proto-default {{scheme}} example.test",
+    "curl -sSKsettings example.test",
+    "curl --conf=settings example.test",
+    "curl --expand-config settings example.test",
+    "wget -k https://example.test",
+    "wget -qSk https://example.test",
+    "wget --convert-links /dev/null https://example.test",
+    "wget --convert-file-only https://example.test",
+    "wget --local-encoding=ascii https://example.test",
+    "wget --remote-enc latin1 https://example.test",
+    "wget --exec convertlinks=on https://example.test",
+    "wget -qeconvertlinks=on https://example.test",
+    "wget --config=settings https://example.test",
+])
+def test_download_clients_reject_affected_options_before_launch(command):
+    result = commands.validate_command(command)
+    assert not result.allowed
+    assert result.reason.startswith(("curl --proto-default", "curl doesn't allow", "wget doesn't allow"))
+    assert "example.test" not in result.reason
+
+
+@pytest.mark.parametrize("command", [
+    "curl --proto-default https example.test",
+    "curl --proto-default=http example.test",
+    "curl --proto =https https://example.test",
+    "curl -sAKit https://example.test",
+    "curl -k https://example.test/--proto-default",
+    "wget -qS --spider https://example.test",
+    "wget -Uchecker --server-response https://example.test",
+    "wget -q -O /dev/null https://example.test",
+    "wget --no-check-certificate https://example.test/--convert-links",
+])
+def test_download_clients_keep_normal_requests_and_explicit_outputs(command):
+    result = commands.validate_command(command)
+    assert result.allowed, result.reason
+    assert result.display_command == command
+    if command.startswith("wget"):
+        rewritten, _ = rewrite_command(result.exec_command)
+        assert split_command_argv(rewritten).count("--no-config") == 1
+        assert rewrite_command(rewritten)[0] == rewritten
+
+
 # ── Shell operator blocking ────────────────────────────────────────────────────
 
 class TestShellOperators:

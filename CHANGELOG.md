@@ -16,6 +16,8 @@ Entries favor clear outcomes first, then implementation and test details when th
 
 ### Changed
 
+- **Download commands keep their settings explicit.** The shell accepts `http` and `https` for curl's `--proto-default` and blocks custom curl configuration files, including shorthand forms. Wget skips startup files and blocks custom configuration, link conversion, and encoding overrides. Normal downloads and Files destinations still work.
+
 - **Dependency versions are updated.** Updated `hypothesis` from `==6.173.2` to `==6.173.3`; `jsonschema-rs` from `==0.65.0` to `==0.66.0`; `schemathesis` from `4.35.3` to `4.36.0`; `schemathesis` from `==4.35.3` to `==4.36.0`.
 
 - **Dependency versions are updated.** Updated `eslint` from `^10.16.0` to `^10.17.0`; `hypothesis` from `==6.170.43` to `==6.173.2`; `jsdom` from `^31.2.0` to `^31.3.0`; `minimatch` from `11.0.12` to `11.0.13`; `re2js` from `2.10.0` to `2.11.0`.
@@ -68,6 +70,8 @@ Entries favor clear outcomes first, then implementation and test details when th
 - **The daily build publishes a `nightly` image to GitLab.** One tag covers Linux AMD64 and ARM64. It updates after both native builds and the SELinux and rootless Podman checks succeed.
 
 ### Fixed
+
+- **Bundled tools use patched Go libraries.** Chaos, dnsx, Nuclei, and Subfinder use klauspost/compress 1.21.0. Nuclei also uses go-git 5.19.4, go-jose 4.1.9, and gRPC-Go 1.86.0. The image keeps Debian's system certificate support without installing a second copy of Requests and urllib3.
 
 - **Browser unit tests restore media-query properties after mobile scenarios.** The app harness preserves the original `matchMedia` descriptor, so mobile tests don't leave a read-only mock that breaks later desktop tests with jsdom 31.2.
 
