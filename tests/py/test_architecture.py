@@ -259,6 +259,7 @@ _MODULE_SIZE_RATCHET = (
     ModuleSizeBudget("app/services/commands/registry_service_workflows.py", 77, "split-package-ratchet"),
     ModuleSizeBudget("app/services/commands/registry_subdomain_workflows.py", 100, "split-package-ratchet"),
     ModuleSizeBudget("app/services/commands/registry_web_review_workflows.py", 53, "split-package-ratchet"),
+    ModuleSizeBudget("app/services/commands/registry_downloads.py", 40, "split-package-ratchet"),
     ModuleSizeBudget("app/services/commands/registry_faq.py", 505, "split-package-ratchet"),
     ModuleSizeBudget("app/services/commands/registry_loader.py", 744, "split-package-ratchet"),
     ModuleSizeBudget("app/services/commands/registry_semantics.py", 39, "split-package-ratchet"),

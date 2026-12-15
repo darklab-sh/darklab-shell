@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "reviewed_for_release": "3.1.2",
-  "reviewed_on": "2026-11-03",
+  "reviewed_on": "2026-12-14",
   "dockerfile_install_coverage": {
     "apt:bsdextrautils": "Python container base and Debian packages",
     "apt:build-essential": "Python container base and Debian packages",
@@ -38,7 +38,7 @@
     "apt:perl": "Python container base and Debian packages",
     "apt:procps": "Python container base and Debian packages",
     "apt:postgresql-client-${POSTGRESQL_CLIENT_VERSION}": "PostgreSQL 18 client",
-    "apt:python3-requests": "Python container base and Debian packages",
+    "apt:python3-certifi": "Python container base and Debian packages",
     "apt:ruby-dev": "Python container base and Debian packages",
     "apt:ruby": "Python container base and Debian packages",
     "apt:rubygems": "Python container base and Debian packages",
@@ -123,6 +123,34 @@
       "source": "https://github.com/andybalholm/brotli",
       "license": "MIT",
       "notice_location": "/usr/share/doc/darklab-shell/licenses/go-modules/brotli.txt"
+    },
+    {
+      "name": "Go compression module",
+      "version_arg": "GO_COMPRESS_VERSION",
+      "source": "https://github.com/klauspost/compress",
+      "license": "BSD-3-Clause",
+      "notice_location": "/usr/share/doc/darklab-shell/licenses/go-modules/compress.txt"
+    },
+    {
+      "name": "go-git",
+      "version_arg": "GO_GIT_VERSION",
+      "source": "https://github.com/go-git/go-git",
+      "license": "Apache-2.0",
+      "notice_location": "/usr/share/doc/darklab-shell/licenses/go-modules/go-git.txt"
+    },
+    {
+      "name": "go-jose",
+      "version_arg": "GO_JOSE_VERSION",
+      "source": "https://github.com/go-jose/go-jose",
+      "license": "Apache-2.0",
+      "notice_location": "/usr/share/doc/darklab-shell/licenses/go-modules/go-jose.txt"
+    },
+    {
+      "name": "gRPC-Go",
+      "version_arg": "GO_GRPC_VERSION",
+      "source": "https://github.com/grpc/grpc-go",
+      "license": "Apache-2.0",
+      "notice_location": "/usr/share/doc/darklab-shell/licenses/go-modules/grpc.txt"
     },
     {
       "name": "kin-openapi",
